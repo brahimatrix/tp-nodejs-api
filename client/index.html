@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des Posts — API REST Node.js</title>
+    <style>
+        :root {
+            --bg: #f6f4ef;
+            --surface: #ffffff;
+            --surface-alt: #efece5;
+            --ink: #1b1a17;
+            --ink-muted: #5c5850;
+            --border: #ddd8ce;
+            --accent: #1f4e5f;
+            --accent-hover: #173c49;
+            --danger: #a63232;
+            --danger-bg: #faeaea;
+            --success: #1f6b45;
+            --success-bg: #eaf5ef;
+            --radius: 10px;
+            --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            --font-serif: Georgia, 'Times New Roman', serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background: var(--bg);
+            color: var(--ink);
+            line-height: 1.55;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 2rem 1.25rem 4rem;
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 1.25rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 1.75rem;
+        }
+
+        .brand-eyebrow {
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            color: var(--accent);
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            margin-bottom: 0.35rem;
+        }
+
+        h1 {
+            font-family: var(--font-serif);
+            font-size: clamp(1.75rem, 3vw, 2.35rem);
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.15;
+        }
+
+        .subtitle {
+            color: var(--ink-muted);
+            font-size: 0.95rem;
+            margin-top: 0.3rem;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.4rem 0.8rem;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: var(--ink-muted);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #b0aba0;
+        }
+
+        .status-pill.online {
+            color: var(--success);
+            border-color: #b7dec9;
+            background: var(--success-bg);
+        }
+
+        .status-pill.online .status-dot {
+            background: var(--success);
+        }
+
+        .status-pill.offline {
+            color: var(--danger);
+            border-color: #e6b8b8;
+            background: var(--danger-bg);
+        }
+
+        .status-pill.offline .status-dot {
+            background: var(--danger);
+        }
+
+        /* Buttons */
+        button, .btn {
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 500;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            padding: 0.58rem 1.05rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+
+        button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--accent-hover);
+        }
+
+        .btn-secondary {
+            background: var(--surface);
+            color: var(--ink);
+            border-color: var(--border);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: var(--surface-alt);
+        }
+
+        .btn-danger {
+            background: var(--danger-bg);
+            color: var(--danger);
+            border-color: #e6b8b8;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: #f5dada;
+        }
+
+        .btn-danger-solid {
+            background: var(--danger);
+            color: #ffffff;
+        }
+
+        .btn-danger-solid:hover:not(:disabled) {
+            background: #8a2727;
+        }
+
+        .btn-sm {
+            padding: 0.36rem 0.72rem;
+            font-size: 0.82rem;
+        }
+
+        /* Toolbar */
+        .toolbar {
+            display: grid;
+            grid-template-columns: 1fr 190px auto;
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+
+        @media (max-width: 720px) {
+            .toolbar {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select,
+        textarea {
+            width: 100%;
+            font-family: inherit;
+            font-size: 0.92rem;
+            color: var(--ink);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.6rem 0.85rem;
+            outline: none;
+            transition: border-color 0.15s ease;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            border-color: var(--accent);
+        }
+
+        textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .meta-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            color: var(--ink-muted);
+            margin-bottom: 1rem;
+            font-family: var(--font-mono);
+        }
+
+        /* Posts Grid */
+        .posts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+            gap: 1rem;
+        }
+
+        .post-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            transition: border-color 0.15s ease;
+        }
+
+        .post-card:hover {
+            border-color: #bfb8aa;
+        }
+
+        .post-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            color: var(--ink-muted);
+        }
+
+        .post-id {
+            background: var(--surface-alt);
+            color: var(--ink);
+            padding: 0.18rem 0.5rem;
+            border-radius: 5px;
+            font-weight: 600;
+        }
+
+        .post-title {
+            font-family: var(--font-serif);
+            font-size: 1.12rem;
+            font-weight: 700;
+            line-height: 1.3;
+            color: var(--ink);
+            cursor: pointer;
+        }
+
+        .post-title:hover {
+            color: var(--accent);
+        }
+
+        .post-body {
+            color: var(--ink-muted);
+            font-size: 0.9rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            flex-grow: 1;
+        }
+
+        .post-actions {
+            display: flex;
+            gap: 0.5rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid var(--surface-alt);
+        }
+
+        .post-actions .btn-view {
+            margin-right: auto;
+        }
+
+        /* Empty / Error states */
+        .state-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 3rem 1.5rem;
+            text-align: center;
+            color: var(--ink-muted);
+        }
+
+        .state-box h2 {
+            font-family: var(--font-serif);
+            color: var(--ink);
+            font-size: 1.3rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .state-box code {
+            font-family: var(--font-mono);
+            background: var(--surface-alt);
+            color: var(--ink);
+            padding: 0.15rem 0.45rem;
+            border-radius: 5px;
+            font-size: 0.88em;
+        }
+
+        .state-box .btn {
+            margin-top: 1.15rem;
+        }
+
+        /* Modals */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(27, 26, 23, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            z-index: 100;
+        }
+
+        .modal-backdrop[hidden] {
+            display: none;
+        }
+
+        .modal {
+            width: 100%;
+            max-width: 540px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+            padding-bottom: 0.85rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .modal-header h2 {
+            font-family: var(--font-serif);
+            font-size: 1.35rem;
+        }
+
+        .btn-close {
+            background: transparent;
+            color: var(--ink-muted);
+            padding: 0.25rem 0.55rem;
+            font-size: 1.25rem;
+            line-height: 1;
+        }
+
+        .btn-close:hover {
+            background: var(--surface-alt);
+            color: var(--ink);
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 0.35rem;
+            color: var(--ink);
+        }
+
+        .form-error {
+            color: var(--danger);
+            font-size: 0.84rem;
+            margin-bottom: 0.85rem;
+            display: none;
+        }
+
+        .form-error.visible {
+            display: block;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.6rem;
+            margin-top: 1.25rem;
+            padding-top: 0.9rem;
+            border-top: 1px solid var(--surface-alt);
+        }
+
+        .detail-body {
+            white-space: pre-wrap;
+            color: var(--ink);
+            font-size: 0.98rem;
+            line-height: 1.65;
+            margin-top: 0.75rem;
+        }
+
+        /* Toast */
+        .toast-container {
+            position: fixed;
+            bottom: 1.25rem;
+            right: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            z-index: 200;
+        }
+
+        .toast {
+            padding: 0.7rem 1rem;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            font-weight: 500;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--ink);
+            max-width: 340px;
+        }
+
+        .toast.success {
+            background: var(--success-bg);
+            border-color: #b7dec9;
+            color: var(--success);
+        }
+
+        .toast.error {
+            background: var(--danger-bg);
+            border-color: #e6b8b8;
+            color: var(--danger);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <div class="brand-eyebrow">TP Node.js · API REST</div>
+                <h1>Gestion des Posts</h1>
+                <p class="subtitle">Interface web connectée à <code style="font-family: var(--font-mono); font-size: 0.88em;">http://localhost:3000/api/posts</code></p>
+            </div>
+            <div class="header-actions">
+                <span id="statusPill" class="status-pill">
+                    <span class="status-dot"></span>
+                    <span id="statusText">Connexion…</span>
+                </span>
+                <button id="newPostBtn" class="btn-primary">+ Nouveau post</button>
+            </div>
+        </header>
+
+        <section class="toolbar" aria-label="Filtres et actions">
+            <input type="text" id="searchInput" placeholder="Rechercher par titre, contenu ou ID…">
+            <select id="userFilter" aria-label="Filtrer par utilisateur">
+                <option value="all">Tous les utilisateurs</option>
+            </select>
+            <button id="refreshBtn" class="btn-secondary">Actualiser</button>
+        </section>
+
+        <div class="meta-bar">
+            <span id="countLabel">0 post</span>
+            <span id="endpointLabel">GET /api/posts</span>
+        </div>
+
+        <main id="postsContainer"></main>
+    </div>
+
+    <!-- Modal Création / Édition -->
+    <div id="formModal" class="modal-backdrop" hidden>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="formModalTitle">
+            <div class="modal-header">
+                <h2 id="formModalTitle">Nouveau post</h2>
+                <button type="button" class="btn-close" data-close="formModal" aria-label="Fermer">&times;</button>
+            </div>
+            <form id="postForm">
+                <input type="hidden" id="postIdInput">
+                <div class="form-group">
+                    <label for="userIdInput">ID Utilisateur (userId)</label>
+                    <input type="number" id="userIdInput" min="1" value="1" required>
+                </div>
+                <div class="form-group">
+                    <label for="titleInput">Titre</label>
+                    <input type="text" id="titleInput" placeholder="Ex : Mon nouveau post" required>
+                </div>
+                <div class="form-group">
+                    <label for="bodyInput">Contenu</label>
+                    <textarea id="bodyInput" placeholder="Rédigez le contenu du post…" required></textarea>
+                </div>
+                <div id="formError" class="form-error"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" data-close="formModal">Annuler</button>
+                    <button type="submit" id="saveBtn" class="btn-primary">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Détails -->
+    <div id="detailModal" class="modal-backdrop" hidden>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+            <div class="modal-header">
+                <h2 id="detailTitle">Détails du post</h2>
+                <button type="button" class="btn-close" data-close="detailModal" aria-label="Fermer">&times;</button>
+            </div>
+            <div id="detailMeta" class="post-meta"></div>
+            <div id="detailBody" class="detail-body"></div>
+            <div class="modal-footer">
+                <button type="button" id="detailDeleteBtn" class="btn-danger">Supprimer</button>
+                <button type="button" id="detailEditBtn" class="btn-primary">Modifier</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Suppression -->
+    <div id="deleteModal" class="modal-backdrop" hidden>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+            <div class="modal-header">
+                <h2 id="deleteModalTitle">Confirmer la suppression</h2>
+                <button type="button" class="btn-close" data-close="deleteModal" aria-label="Fermer">&times;</button>
+            </div>
+            <p id="deleteMessage" style="color: var(--ink-muted);"></p>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" data-close="deleteModal">Annuler</button>
+                <button type="button" id="confirmDeleteBtn" class="btn-danger-solid">Supprimer définitivement</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+    <script>
+        const API_BASE = 'http://localhost:3000/api/posts';
+
+        let allPosts = [];
+        let activeDetailPost = null;
+        let pendingDeletePost = null;
+
+        // DOM Elements
+        const postsContainer = document.getElementById('postsContainer');
+        const statusPill = document.getElementById('statusPill');
+        const statusText = document.getElementById('statusText');
+        const searchInput = document.getElementById('searchInput');
+        const userFilter = document.getElementById('userFilter');
+        const countLabel = document.getElementById('countLabel');
+        const endpointLabel = document.getElementById('endpointLabel');
+
+        const formModal = document.getElementById('formModal');
+        const formModalTitle = document.getElementById('formModalTitle');
+        const postForm = document.getElementById('postForm');
+        const postIdInput = document.getElementById('postIdInput');
+        const userIdInput = document.getElementById('userIdInput');
+        const titleInput = document.getElementById('titleInput');
+        const bodyInput = document.getElementById('bodyInput');
+        const formError = document.getElementById('formError');
+        const saveBtn = document.getElementById('saveBtn');
+
+        const detailModal = document.getElementById('detailModal');
+        const detailTitle = document.getElementById('detailTitle');
+        const detailMeta = document.getElementById('detailMeta');
+        const detailBody = document.getElementById('detailBody');
+        const detailEditBtn = document.getElementById('detailEditBtn');
+        const detailDeleteBtn = document.getElementById('detailDeleteBtn');
+
+        const deleteModal = document.getElementById('deleteModal');
+        const deleteMessage = document.getElementById('deleteMessage');
+        const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+
+        const toastContainer = document.getElementById('toastContainer');
+
+        function setStatus(online, text) {
+            statusPill.className = `status-pill ${online ? 'online' : 'offline'}`;
+            statusText.textContent = text;
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            toastContainer.appendChild(toast);
+            setTimeout(() => toast.remove(), 3500);
+        }
+
+        function openModal(modal) {
+            modal.hidden = false;
+        }
+
+        function closeModal(modal) {
+            modal.hidden = true;
+        }
+
+        function populateUserFilter() {
+            const selected = userFilter.value;
+            const userIds = Array.from(new Set(allPosts.map((p) => p.userId))).sort((a, b) => a - b);
+            userFilter.innerHTML = '<option value="all">Tous les utilisateurs</option>';
+            for (const uid of userIds) {
+                const option = document.createElement('option');
+                option.value = String(uid);
+                option.textContent = `Utilisateur #${uid}`;
+                userFilter.appendChild(option);
+            }
+            if (userIds.map(String).includes(selected)) {
+                userFilter.value = selected;
+            }
+        }
+
+        function getFilteredPosts() {
+            const query = searchInput.value.trim().toLowerCase();
+            const selectedUser = userFilter.value;
+
+            return allPosts.filter((post) => {
+                const matchesUser = selectedUser === 'all' || String(post.userId) === selectedUser;
+                const matchesQuery = !query
+                    || String(post.id) === query
+                    || post.title.toLowerCase().includes(query)
+                    || post.body.toLowerCase().includes(query);
+                return matchesUser && matchesQuery;
+            });
+        }
+
+        function renderPosts() {
+            const filtered = getFilteredPosts();
+            countLabel.textContent = `${filtered.length} post${filtered.length > 1 ? 's' : ''} affiché${filtered.length > 1 ? 's' : ''} sur ${allPosts.length}`;
+            postsContainer.innerHTML = '';
+
+            if (filtered.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'state-box';
+                empty.innerHTML = '<h2>Aucun post trouvé</h2><p>Essayez de modifier votre recherche ou créez un nouveau post.</p>';
+                postsContainer.appendChild(empty);
+                return;
+            }
+
+            const grid = document.createElement('div');
+            grid.className = 'posts-grid';
+
+            for (const post of filtered) {
+                const card = document.createElement('article');
+                card.className = 'post-card';
+
+                const meta = document.createElement('div');
+                meta.className = 'post-meta';
+
+                const idBadge = document.createElement('span');
+                idBadge.className = 'post-id';
+                idBadge.textContent = `#${post.id}`;
+
+                const userSpan = document.createElement('span');
+                userSpan.textContent = `User ${post.userId}`;
+
+                meta.append(idBadge, userSpan);
+
+                const title = document.createElement('h3');
+                title.className = 'post-title';
+                title.textContent = post.title;
+                title.addEventListener('click', () => openDetailModal(post.id));
+
+                const body = document.createElement('p');
+                body.className = 'post-body';
+                body.textContent = post.body;
+
+                const actions = document.createElement('div');
+                actions.className = 'post-actions';
+
+                const viewBtn = document.createElement('button');
+                viewBtn.className = 'btn-secondary btn-sm btn-view';
+                viewBtn.textContent = 'Voir';
+                viewBtn.addEventListener('click', () => openDetailModal(post.id));
+
+                const editBtn = document.createElement('button');
+                editBtn.className = 'btn-secondary btn-sm';
+                editBtn.textContent = 'Modifier';
+                editBtn.addEventListener('click', () => openFormModal(post));
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'btn-danger btn-sm';
+                deleteBtn.textContent = 'Supprimer';
+                deleteBtn.addEventListener('click', () => openDeleteModal(post));
+
+                actions.append(viewBtn, editBtn, deleteBtn);
+                card.append(meta, title, body, actions);
+                grid.appendChild(card);
+            }
+
+            postsContainer.appendChild(grid);
+        }
+
+        function renderOfflineError(message) {
+            postsContainer.innerHTML = '';
+            const box = document.createElement('div');
+            box.className = 'state-box';
+
+            const heading = document.createElement('h2');
+            heading.textContent = 'API inaccessible';
+
+            const text = document.createElement('p');
+            text.innerHTML = `Impossible de contacter le serveur. Assurez-vous d’avoir lancé <code>node server.js</code>.`;
+
+            const detail = document.createElement('p');
+            detail.style.marginTop = '0.45rem';
+            detail.style.fontSize = '0.85rem';
+            detail.textContent = message;
+
+            const retryBtn = document.createElement('button');
+            retryBtn.className = 'btn-primary';
+            retryBtn.textContent = 'Réessayer';
+            retryBtn.addEventListener('click', loadPosts);
+
+            box.append(heading, text, detail, retryBtn);
+            postsContainer.appendChild(box);
+        }
+
+        async function loadPosts() {
+            endpointLabel.textContent = 'GET /api/posts';
+            try {
+                const response = await fetch(API_BASE);
+                if (!response.ok) {
+                    throw new Error(`Erreur HTTP ${response.status}`);
+                }
+                const data = await response.json();
+                allPosts = Array.isArray(data) ? data.slice().sort((a, b) => b.id - a.id) : [];
+                setStatus(true, 'API connectée');
+                populateUserFilter();
+                renderPosts();
+            } catch (error) {
+                setStatus(false, 'Hors ligne');
+                countLabel.textContent = 'Erreur de chargement';
+                renderOfflineError(error.message);
+            }
+        }
+
+        function openFormModal(post = null) {
+            formError.textContent = '';
+            formError.classList.remove('visible');
+
+            if (post) {
+                formModalTitle.textContent = `Modifier le post #${post.id}`;
+                postIdInput.value = String(post.id);
+                userIdInput.value = String(post.userId);
+                titleInput.value = post.title;
+                bodyInput.value = post.body;
+                saveBtn.textContent = 'Mettre à jour';
+            } else {
+                formModalTitle.textContent = 'Nouveau post';
+                postIdInput.value = '';
+                userIdInput.value = '1';
+                titleInput.value = '';
+                bodyInput.value = '';
+                saveBtn.textContent = 'Créer le post';
+            }
+
+            openModal(formModal);
+            titleInput.focus();
+        }
+
+        async function openDetailModal(id) {
+            endpointLabel.textContent = `GET /api/posts/${id}`;
+            try {
+                const response = await fetch(`${API_BASE}/${id}`);
+                if (!response.ok) {
+                    throw new Error(`Post #${id} introuvable (${response.status})`);
+                }
+                const post = await response.json();
+                activeDetailPost = post;
+                detailTitle.textContent = post.title;
+                detailMeta.innerHTML = '';
+
+                const idBadge = document.createElement('span');
+                idBadge.className = 'post-id';
+                idBadge.textContent = `Post #${post.id}`;
+
+                const userSpan = document.createElement('span');
+                userSpan.textContent = `Utilisateur #${post.userId}`;
+
+                detailMeta.append(idBadge, userSpan);
+                detailBody.textContent = post.body;
+                openModal(detailModal);
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        }
+
+        function openDeleteModal(post) {
+            pendingDeletePost = post;
+            deleteMessage.textContent = `Voulez-vous vraiment supprimer le post #${post.id} (« ${post.title} ») ? Cette action est irréversible.`;
+            openModal(deleteModal);
+        }
+
+        // Event Listeners
+        document.getElementById('newPostBtn').addEventListener('click', () => openFormModal());
+        document.getElementById('refreshBtn').addEventListener('click', loadPosts);
+        searchInput.addEventListener('input', renderPosts);
+        userFilter.addEventListener('change', renderPosts);
+
+        document.querySelectorAll('[data-close]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                closeModal(document.getElementById(btn.dataset.close));
+            });
+        });
+
+        [formModal, detailModal, deleteModal].forEach((modal) => {
+            modal.addEventListener('click', (event) => {
+                if (event.target === modal) {
+                    closeModal(modal);
+                }
+            });
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                [formModal, detailModal, deleteModal].forEach(closeModal);
+            }
+        });
+
+        detailEditBtn.addEventListener('click', () => {
+            if (!activeDetailPost) return;
+            closeModal(detailModal);
+            openFormModal(activeDetailPost);
+        });
+
+        detailDeleteBtn.addEventListener('click', () => {
+            if (!activeDetailPost) return;
+            closeModal(detailModal);
+            openDeleteModal(activeDetailPost);
+        });
+
+        postForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const id = postIdInput.value;
+            const payload = {
+                userId: Number(userIdInput.value),
+                title: titleInput.value.trim(),
+                body: bodyInput.value.trim()
+            };
+
+            if (!payload.title || !payload.body || !Number.isInteger(payload.userId) || payload.userId <= 0) {
+                formError.textContent = 'Veuillez remplir tous les champs avec des valeurs valides.';
+                formError.classList.add('visible');
+                return;
+            }
+
+            saveBtn.disabled = true;
+            try {
+                const isUpdate = Boolean(id);
+                endpointLabel.textContent = isUpdate ? `PUT /api/posts/${id}` : 'POST /api/posts';
+
+                const response = await fetch(isUpdate ? `${API_BASE}/${id}` : API_BASE, {
+                    method: isUpdate ? 'PUT' : 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                if (!response.ok) {
+                    throw new Error(result.error || `Erreur HTTP ${response.status}`);
+                }
+
+                closeModal(formModal);
+                showToast(isUpdate ? `Post #${result.id} mis à jour.` : `Post #${result.id} créé.`);
+                await loadPosts();
+            } catch (error) {
+                formError.textContent = error.message;
+                formError.classList.add('visible');
+            } finally {
+                saveBtn.disabled = false;
+            }
+        });
+
+        confirmDeleteBtn.addEventListener('click', async () => {
+            if (!pendingDeletePost) return;
+            const id = pendingDeletePost.id;
+            confirmDeleteBtn.disabled = true;
+            endpointLabel.textContent = `DELETE /api/posts/${id}`;
+
+            try {
+                const response = await fetch(`${API_BASE}/${id}`, { method: 'DELETE' });
+                const result = await response.json();
+                if (!response.ok) {
+                    throw new Error(result.error || `Erreur HTTP ${response.status}`);
+                }
+                closeModal(deleteModal);
+                pendingDeletePost = null;
+                showToast(`Post #${id} supprimé.`);
+                await loadPosts();
+            } catch (error) {
+                showToast(error.message, 'error');
+            } finally {
+                confirmDeleteBtn.disabled = false;
+            }
+        });
+
+        // Initial load
+        loadPosts();
+    </script>
+</body>
+</html>
